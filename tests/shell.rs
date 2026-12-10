@@ -1149,6 +1149,23 @@ fn visible_text(page: &str) -> String {
     }
 }
 
+/// CSS without its comments, so an assertion about declarations cannot be
+/// satisfied or failed by prose. Block comments only — this family's
+/// stylesheets do not carry `//` comments.
+fn strip_css_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some((head, tail)) = rest.split_once("/*") {
+        out.push_str(head);
+        match tail.split_once("*/") {
+            Some((_, after)) => rest = after,
+            None => return out,
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod digest_regression {
     use super::sha256_hex;
@@ -1166,21 +1183,4 @@ mod digest_regression {
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
     }
-}
-
-/// CSS without its comments, so an assertion about declarations cannot be
-/// satisfied or failed by prose. Block comments only — this family's
-/// stylesheets do not carry `//` comments.
-fn strip_css_comments(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some((head, tail)) = rest.split_once("/*") {
-        out.push_str(head);
-        match tail.split_once("*/") {
-            Some((_, after)) => rest = after,
-            None => return out,
-        }
-    }
-    out.push_str(rest);
-    out
 }
