@@ -877,6 +877,18 @@ fn the_stylesheet_respects_the_family_rules() {
         !css.contains("100vw") && !css.contains("font-size: 2v"),
         "normal UI text must not scale with the viewport"
     );
+    // A bare `vh` unit is the *large* viewport: on a phone whose URL bar is up
+    // it is taller than the visible screen, so anything capped with it — the
+    // menu sheet was, at 84vh — can reach past the bottom of the screen. Every
+    // viewport-height in this shell must say which viewport it means. Comments
+    // are stripped first: prose may discuss the units; declarations may not
+    // use the bare one.
+    assert!(
+        !strip_css_comments(&css).replace("dvh", "").contains("vh"),
+        "a bare vh unit sizes against the large viewport and can grow past the \
+         visible screen once the URL bar is up; write dvh (or svh) so the sheet \
+         is capped by the screen the reader actually has"
+    );
 }
 
 /// Every workflow reads the generator version from the lockfile rather than
@@ -1154,4 +1166,21 @@ mod digest_regression {
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
     }
+}
+
+/// CSS without its comments, so an assertion about declarations cannot be
+/// satisfied or failed by prose. Block comments only — this family's
+/// stylesheets do not carry `//` comments.
+fn strip_css_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some((head, tail)) = rest.split_once("/*") {
+        out.push_str(head);
+        match tail.split_once("*/") {
+            Some((_, after)) => rest = after,
+            None => return out,
+        }
+    }
+    out.push_str(rest);
+    out
 }
